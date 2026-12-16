@@ -67,12 +67,8 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .pin{max-width:1400px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
 @media(max-width:860px){.pin{grid-template-columns:minmax(0,1fr)}}
 .stage{position:relative;background:#1c0f28;border-radius:24px;padding:22px;display:grid;gap:16px;justify-items:center;overflow:hidden}
-.screen{position:relative;width:100%;max-width:900px;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.screen{position:relative;width:100%;max-width:900px;min-height:200px;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
 .yt{position:absolute;inset:0}
-.cover{position:absolute;inset:0;background:#1c0f28;display:grid;place-items:center}
-.rec{width:min(70%,46vh);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 3px,#1f1f1f 3px 5px);display:grid;place-content:center;box-shadow:0 18px 50px rgb(0 0 0/.5)}
-.rec .lab{width:16vh;max-width:150px;aspect-ratio:1;border-radius:50%;background:var(--hot);display:grid;place-content:center;font:clamp(30px,6vh,56px) Bungee;color:var(--yel)}
-.rec.spin{animation:sp 1.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .buf{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:14px;opacity:.8}
 #eq{width:100%;max-width:900px;height:60px;display:block}
@@ -109,6 +105,12 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .pod{display:grid;gap:10px;width:min(520px,100%)}
 .pod div{display:flex;justify-content:space-between;background:rgb(255 255 255/.1);border-radius:14px;padding:14px 18px;font:22px Bungee}
 .pod div:first-child{background:var(--yel);color:#1d1420;font-size:28px}
+.audience{min-height:100vh;padding:clamp(16px,5vw,68px);text-align:center;display:grid;align-content:center;gap:16px}
+.audience h1{font-family:Bungee,sans-serif;color:var(--yel);margin:0}
+.audience h2{font-size:clamp(25px,5vw,58px);margin:0;overflow-wrap:anywhere}
+.audience .pod{width:min(680px,100%);margin:auto;text-align:left}
+.audience .pod>div{overflow-wrap:anywhere}
+.hostNote{font-size:13px;text-align:center;margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -185,8 +187,9 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
         <div class="pts" id="pts">100<small>poin</small></div>
         <div class="screen">
           <div class="yt"><div id="ytGame"></div></div>
-          <div class="cover" id="cover"><div class="rec" id="rec"><div class="lab" id="lab">?</div></div><div class="buf hide" id="buf">Memuat…</div></div>
         </div>
+        <p id="buf" class="hostNote hide" role="status">Memuat video…</p>
+        <p class="hostNote">Khusus host. Tampilkan jendela “Layar pemain” di monitor lain saat bermain bersama.</p>
         <div class="cap q" id="cap"><div class="t">Lagu apa ini?</div><div class="a"></div></div>
         <canvas id="eq"></canvas>
         <p class="err hide" id="gErr" style="color:var(--yel)"></p>
@@ -199,6 +202,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
         <button id="bPrev">◀</button>
         <button id="bNext">Lagu berikutnya ▶</button>
         <button id="bFull">Layar penuh</button>
+        <button id="bAudience">Buka layar pemain</button>
       </div>
     </div>
     <div class="pside">
@@ -222,8 +226,32 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
   </div>
 </section>
 
+<section id="audience" class="audience hide">
+  <h1>Tebak Lagu</h1><p id="audRound" role="status">Menunggu host…</p>
+  <h2 id="audTitle">Siap menebak?</h2><p id="audArtist"></p><div id="audScore" class="pod"></div>
+</section>
 <script>
-{
+const audienceKey=new URLSearchParams(location.search).get('pemain');
+if(audienceKey){
+  for(const child of document.body.children)
+    if(child.id!=='audience'&&child.tagName!=='SCRIPT')child.classList.add('hide');
+  document.title='Tebak Lagu · Layar pemain';
+  document.getElementById('audience').classList.remove('hide');
+  const channel=new BroadcastChannel('tebaklagu:'+audienceKey);
+  channel.onmessage=({data:m})=>{
+    if(m?.kind!=='score')return;
+    document.getElementById('audRound').textContent=m.status;
+    document.getElementById('audTitle').textContent=m.title;
+    document.getElementById('audArtist').textContent=m.artist;
+    const rows=m.teams.map(t=>{
+      const row=document.createElement('div');
+      const name=document.createElement('span'),points=document.createElement('strong');
+      name.textContent=t.n;points.textContent=t.s;row.append(name,points);return row;
+    });
+    document.getElementById('audScore').replaceChildren(...rows);
+  };
+  channel.postMessage({kind:'ready'});
+}else{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#ff3d7f','#2bb3ff','#3ccf7a','#ffd23f','#c86bff','#ff9f1c','#00c2b8','#ff7a59'];
@@ -294,6 +322,30 @@ function renderTeams(){
 
 /* ---------- game ---------- */
 let order=[],idx=0,step=0,shown=false,cur=null,rounds=[],award=[],t0=0;
+let audienceChannel=null,audienceWindow=null,finished=false;
+function publishAudience(){
+  if(!audienceChannel||!cur)return;
+  const teams=st.teams.map(({n,s})=>({n,s}));
+  if(finished)teams.sort((a,b)=>b.s-a.s);
+  audienceChannel.postMessage({
+    kind:'score',
+    status:finished?'Skor akhir':'Lagu '+(idx+1)+' / '+order.length+' · '+(shown?'Jawaban':clips()[step]+' dtk · '+ptsNow()+' poin'),
+    title:finished?'Hasil akhir':shown?(cur.title||'(tanpa judul)'):askTxt[st.ask],
+    artist:!finished&&shown?(cur.artist||''):'',
+    teams
+  });
+}
+function openAudience(){
+  if(!window.BroadcastChannel||!crypto.randomUUID){window.alert('Layar pemain memerlukan browser modern dan alamat HTTPS.');return}
+  if(audienceWindow&&!audienceWindow.closed){audienceWindow.focus();return}
+  if(audienceChannel)audienceChannel.close();
+  const id=crypto.randomUUID(),url=new URL(location.href);
+  url.searchParams.set('pemain',id);
+  audienceChannel=new BroadcastChannel('tebaklagu:'+id);
+  audienceChannel.onmessage=({data})=>{if(data?.kind==='ready')publishAudience()};
+  audienceWindow=window.open(url.href,'tebak-lagu-pemain','popup,width=1000,height=700');
+  if(!audienceWindow){audienceChannel.close();audienceChannel=null;window.alert('Izinkan pop-up untuk membuka layar pemain.')}
+}
 const ptsNow=()=>shown?0:Math.max(5,Math.round(st.maxp*(1-step/clips().length)/5)*5);
 const askTxt={judul:'Judul lagunya apa?',dua:'Judul + penyanyinya?',penyanyi:'Siapa penyanyinya?'};
 function cue(){if(!gameReady||!cur)return;$('gErr').classList.add('hide');gameVid=cur.vid;pGame.cueVideoById({videoId:cur.vid,startSeconds:cur.start})}
@@ -309,7 +361,6 @@ function updUI(){
   $('steps').innerHTML=c.map((_,i)=>`<i class="${i<=step||shown?'on':''}"></i>`).join('');
   $('len').innerHTML=(shown?'Penuh':lbl(c[step])+' dtk')+'<small>potongan</small>';
   $('pts').innerHTML=(shown?'✓':ptsNow())+'<small>'+(shown?'terjawab':'poin')+'</small>';
-  $('lab').textContent=idx+1;$('cover').classList.toggle('hide',shown);
   const cap=$('cap');cap.classList.toggle('q',!shown);
   cap.querySelector('.t').textContent=shown?(cur.title||'(tanpa judul)'):askTxt[st.ask];
   cap.querySelector('.a').textContent=shown?(cur.artist||''):'';
@@ -323,6 +374,7 @@ function renderScore(){
   $('score').innerHTML=st.teams.map((t,i)=>`<div class="st" style="border-color:${COLORS[i%COLORS.length]}">
     <span class="nm">${esc(t.n)}</span><span class="mini"><button data-m="${i}" aria-label="Kurangi">−</button><span class="sv">${t.s}</span><button data-pl="${i}" aria-label="Tambah">+</button></span>
     <button data-aw="${i}" ${shown&&(!correcting||round.team===t)?'disabled style="opacity:.4"':''}>${i<9?(i+1)+' · ':''}${correcting?(round.team===t?'Poin diberikan':(round.team?'Pindah +':'Berikan +')+round.points):'Benar! +'+ptsNow()}</button></div>`).join('');
+  publishAudience();
 }
 function show(i){
   stopGame();idx=i;cur=order[idx];const round=rounds[idx];
@@ -348,12 +400,12 @@ function undoAward(){
 }
 function next(){if(idx<order.length-1)show(idx+1);else finish()}
 function finish(){
-  stopGame();$('playArea').classList.add('hide');$('endArea').classList.remove('hide');
+  finished=true;publishAudience();stopGame();$('playArea').classList.add('hide');$('endArea').classList.remove('hide');
   $('pod').innerHTML=[...st.teams].sort((a,b)=>b.s-a.s).map((t,i)=>`<div><span>${i===0?'🏆 ':''}${esc(t.n)}</span><span>${t.s}</span></div>`).join('');
 }
 function startGame(){
   if(!st.songs.length){$('aUrl').focus();return}
-  stopPrev();st.teams.forEach(t=>t.s=0);award=[];save();
+  stopPrev();st.teams.forEach(t=>t.s=0);award=[];finished=false;save();
   order=[...st.songs];rounds=order.map(()=>({step:0,shown:false,points:null,team:null}));tab('play');$('playArea').classList.remove('hide');$('endArea').classList.add('hide');show(0);
 }
 function tab(v){
@@ -370,7 +422,6 @@ function loop(){
   let playing=false;
   try{playing=gState===1;if(segEnd!=null&&playing&&pGame.getCurrentTime()>=segEnd){pGame.pauseVideo();segEnd=null}}catch{}
   if($('vPlay').classList.contains('hide'))return;
-  $('rec').classList.toggle('spin',playing);
   if(cur)$('timer').textContent=fmt((Date.now()-t0)/1000);
   const d=devicePixelRatio||1,W=Math.round(eq.clientWidth*d),H=Math.round(eq.clientHeight*d);
   if(eq.width!==W||eq.height!==H){eq.width=W;eq.height=H}
@@ -434,6 +485,7 @@ $('score').addEventListener('click',e=>{
   else if(d.m!=null){st.teams[d.m].s-=10;save();renderScore()}
 });
 $('bUndo').onclick=undoAward;
+$('bAudience').onclick=openAudience;
 $('again').onclick=startGame;
 $('back').onclick=()=>tab('setup');
 document.addEventListener('keydown',e=>{
