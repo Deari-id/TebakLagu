@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Tebak Lagu! dari YouTube</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf6,#1a1220);--ink:light-dark(#1d1420,#f6eee8);--soft:light-dark(#f6e6ee,#2a1f31);--line:light-dark(#e8cfdc,#3d2e45);--hot:#ff3d7f;--plum:#2e1840;--yel:#ffd23f;--mut:light-dark(#6d5a62,#b9a8b0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);width:100%}
+textarea{padding:10px;resize:vertical}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--hot);color:#fff;padding:14px 16px}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,48px)}
+header h1 span{color:var(--yel)}
+nav{display:flex;gap:6px;background:rgb(0 0 0/.18);padding:5px;border-radius:14px}
+nav button{background:transparent;color:#fff}
+nav button[aria-selected=true]{background:#fff;color:var(--hot)}
+.warn{background:var(--yel);color:#1d1420;padding:12px 16px;font-weight:500}
+.warn div{max-width:1240px;margin:auto}
+
+main{max-width:1240px;margin:auto;padding:20px 16px 60px}
+.big{background:var(--hot);color:#fff;padding:0 22px;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.addf{background:var(--soft);border-radius:20px;padding:18px;display:grid;gap:10px}
+.addf h2{font-size:clamp(20px,3.4vw,26px)}
+.addf .g{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:10px}
+@media(max-width:600px){.addf .g{grid-template-columns:minmax(0,1fr) 100px}.addf .g button{grid-column:1/-1}}
+details{font-size:15px}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+.setgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;margin-top:22px}
+@media(max-width:860px){.setgrid{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar h2{font-size:22px}
+.songs{display:grid;gap:10px}
+.song{background:var(--soft);border-radius:16px;padding:10px;display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr) 96px auto auto;gap:8px;align-items:center}
+.song .no{width:44px;height:44px;border-radius:50%;background:var(--plum);color:var(--yel);display:grid;place-content:center;font:16px Bungee}
+.song input.need{border-color:var(--hot)}
+.song .tm{display:grid;gap:2px;font-size:12px;color:var(--mut)}
+.song .tm input{min-height:40px}
+.song .pv.on{background:var(--yel);color:#1d1420}
+@media(max-width:700px){.song{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}.song .t1{grid-column:2/-1}.song .t2{grid-column:1/3}.song .tm{grid-column:3}.song .pv{grid-column:1/3}}
+.side{display:grid;gap:18px;align-content:start}
+.box{background:var(--soft);border-radius:18px;padding:16px;display:grid;gap:10px}
+.box h3{margin:0;font-size:17px}
+.pvw{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.pvw iframe,.yt iframe{width:100%;height:100%;display:block;border:0}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.team{display:grid;grid-template-columns:22px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.dot{width:22px;height:22px;border-radius:50%}
+.note{font-size:13px;color:var(--mut);margin:0}
+.err{color:var(--hot);font-weight:700;font-size:14px;margin:0}
+
+#vPlay{background:var(--plum);color:#fff;min-height:calc(100vh - 80px)}
+#vPlay:fullscreen{min-height:100vh}
+.pin{max-width:1400px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+@media(max-width:860px){.pin{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#1c0f28;border-radius:24px;padding:22px;display:grid;gap:16px;justify-items:center;overflow:hidden}
+.screen{position:relative;width:100%;max-width:900px;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.yt{position:absolute;inset:0}
+.cover{position:absolute;inset:0;background:#1c0f28;display:grid;place-items:center}
+.rec{width:min(70%,46vh);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 3px,#1f1f1f 3px 5px);display:grid;place-content:center;box-shadow:0 18px 50px rgb(0 0 0/.5)}
+.rec .lab{width:16vh;max-width:150px;aspect-ratio:1;border-radius:50%;background:var(--hot);display:grid;place-content:center;font:clamp(30px,6vh,56px) Bungee;color:var(--yel)}
+.rec.spin{animation:sp 1.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.buf{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:14px;opacity:.8}
+#eq{width:100%;max-width:900px;height:60px;display:block}
+.cap{text-align:center;min-height:2.3em}
+.cap .t{font:clamp(26px,4vw,44px)/1.05 Bungee;color:var(--yel)}
+.cap .a{font-size:clamp(17px,2.2vw,22px);opacity:.85;margin-top:4px}
+.cap.q .t{color:#b9a8b0}
+.pts{position:absolute;right:14px;top:14px;background:var(--yel);color:#1d1420;border-radius:50%;width:84px;height:84px;display:grid;place-content:center;text-align:center;font:26px/1 Bungee;transform:rotate(8deg);z-index:3}
+.pts small{font:700 11px Rubik;display:block;margin-top:2px}
+.len{position:absolute;left:14px;top:14px;background:rgb(255 255 255/.12);border-radius:12px;padding:8px 12px;font:20px Bungee;z-index:3}
+.len small{font:500 12px Rubik;display:block;opacity:.8}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.ctl button{background:rgb(255 255 255/.12);color:#fff}
+.ctl .main{background:var(--hot);font-size:18px;padding:0 22px}
+.ctl .ans{background:var(--yel);color:#1d1420}
+.pside{display:grid;gap:14px;align-content:start}
+.pbox{background:rgb(255 255 255/.08);border-radius:18px;padding:14px}
+.prog{display:flex;justify-content:space-between;align-items:baseline}
+.prog b{font:28px Bungee}
+.steps{display:flex;gap:4px;margin-top:8px}
+.steps i{flex:1;height:8px;border-radius:4px;background:rgb(255 255 255/.18)}
+.steps i.on{background:var(--yel)}
+.timer{font:44px Bungee;text-align:center}
+.sc{display:grid;gap:8px}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-radius:14px;padding:6px 6px 6px 12px;background:rgb(255 255 255/.06);border-left:8px solid}
+.st .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st .sv{font:24px Bungee}
+.st>button{grid-column:1/-1;background:rgb(255 255 255/.14);color:#fff;min-height:40px}
+.st .mini{display:flex;gap:6px;align-items:center}
+.st .mini button{min-height:34px;width:34px;padding:0;background:rgb(255 255 255/.14);color:#fff}
+.keys{font-size:13px;opacity:.75;margin:0}
+.end{text-align:center;padding:40px 16px;display:grid;gap:18px;justify-items:center}
+.end h2{font-size:clamp(34px,6vw,56px);color:var(--yel)}
+.pod{display:grid;gap:10px;width:min(520px,100%)}
+.pod div{display:flex;justify-content:space-between;background:rgb(255 255 255/.1);border-radius:14px;padding:14px 18px;font:22px Bungee}
+.pod div:first-child{background:var(--yel);color:#1d1420;font-size:28px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Tebak <span>Lagu!</span></h1>
+  <nav role="tablist">
+    <button role="tab" id="tSetup" aria-selected="true">Siapkan lagu</button>
+    <button role="tab" id="tPlay" aria-selected="false">Main</button>
+  </nav>
+</div></header>
+<div class="warn hide" id="fileWarn"><div>File ini dibuka langsung dari folder (alamatnya diawali <b>file://</b>), dan YouTube biasanya menolak memutar video dari halaman seperti ini. Kalau video tidak mau jalan, buka lewat <b>http://localhost</b> atau unggah ke hosting. Caranya ada di petunjuk yang dikirim bersama file ini.</div></div>
+
+<main id="vSetup">
+  <form class="addf" id="addF">
+    <h2>Tempel link YouTube</h2>
+    <div class="g">
+      <input id="aUrl" placeholder="https://www.youtube.com/watch?v=..." inputmode="url">
+      <input id="aStart" placeholder="Mulai 0:45">
+      <button class="big" type="submit">+ Tambah</button>
+    </div>
+    <p class="err hide" id="aErr">Link tidak dikenali. Salin link dari tombol Bagikan di YouTube.</p>
+    <details>
+      <summary>Tambah banyak sekaligus / salin daftar</summary>
+      <p class="note">Satu lagu per baris: <b>link | judul | penyanyi | mulai</b>. Judul, penyanyi, dan mulai boleh dikosongkan.</p>
+      <textarea id="bulk" rows="5" placeholder="https://youtu.be/xxxxxxxxxxx | Judul lagu | Penyanyi | 0:45"></textarea>
+      <div class="row" style="margin-top:8px"><button type="button" id="bulkAdd">Tambah semua baris</button><button type="button" id="copyList">Salin daftar saya</button><span class="note" id="copyMsg"></span></div>
+    </details>
+  </form>
+
+  <div class="setgrid">
+    <section>
+      <div class="bar">
+        <h2 id="count">0 lagu</h2>
+        <div class="row"><button id="shuf">Acak urutan</button><button id="clear">Hapus semua</button></div>
+      </div>
+      <p class="note" style="margin-bottom:10px">Tekan <b>▶ Cek</b> untuk mendengar 10 detik dari titik mulai. Judul dan penyanyi akan terisi otomatis dari YouTube kalau masih kosong.</p>
+      <div class="songs" id="songs"></div>
+    </section>
+    <aside class="side">
+      <div class="box">
+        <h3>Pratinjau</h3>
+        <div class="pvw"><div id="ytPrev"></div></div>
+        <p class="err hide" id="pvErr"></p>
+      </div>
+      <div class="box">
+        <h3>Aturan putar</h3>
+        <label>Panjang potongan (detik)
+          <select id="clips">
+            <option value="1,2,4,8,16">1 → 2 → 4 → 8 → 16</option>
+            <option value="2,4,7,12,20">2 → 4 → 7 → 12 → 20 (santai)</option>
+            <option value="3,6,10,15,25">3 → 6 → 10 → 15 → 25 (sangat santai)</option>
+          </select>
+        </label>
+        <label>Poin maksimal per lagu<input type="number" id="maxp" min="10" step="10" value="100"></label>
+        <label>Tebakan yang diminta
+          <select id="ask"><option value="judul">Judul lagu</option><option value="dua">Judul + penyanyi</option><option value="penyanyi">Penyanyi saja</option></select>
+        </label>
+      </div>
+      <div class="box">
+        <h3>Tim</h3>
+        <div id="teams" style="display:grid;gap:8px"></div>
+        <button id="addTeam">+ Tambah tim</button>
+      </div>
+      <button class="big" id="start" style="min-height:56px;font-size:19px">Mulai main ▶</button>
+    </aside>
+  </div>
+</main>
+
+<section id="vPlay" class="hide">
+  <div class="pin" id="playArea">
+    <div>
+      <div class="stage">
+        <div class="len" id="len">1 dtk<small>potongan</small></div>
+        <div class="pts" id="pts">100<small>poin</small></div>
+        <div class="screen">
+          <div class="yt"><div id="ytGame"></div></div>
+          <div class="cover" id="cover"><div class="rec" id="rec"><div class="lab" id="lab">?</div></div><div class="buf hide" id="buf">Memuat…</div></div>
+        </div>
+        <div class="cap q" id="cap"><div class="t">Lagu apa ini?</div><div class="a"></div></div>
+        <canvas id="eq"></canvas>
+        <p class="err hide" id="gErr" style="color:var(--yel)"></p>
+      </div>
+      <div class="ctl">
+        <button class="main" id="bPlay">▶ Putar</button>
+        <button id="bMore">Lebih panjang ⏩</button>
+        <button class="ans" id="bAns">Tunjukkan jawaban</button>
+        <button id="bStop">⏸ Stop</button>
+        <button id="bPrev">◀</button>
+        <button id="bNext">Lagu berikutnya ▶</button>
+        <button id="bFull">Layar penuh</button>
+      </div>
+    </div>
+    <div class="pside">
+      <div class="pbox"><div class="prog"><span>Lagu</span><b id="pNo">1 / 1</b></div><div class="steps" id="steps"></div></div>
+      <div class="pbox"><div class="timer" id="timer">0:00</div></div>
+      <div class="pbox">
+        <div class="prog" style="margin-bottom:10px"><span>Skor: klik tim yang benar</span></div>
+        <div class="sc" id="score"></div>
+        <button id="bUndo" style="margin-top:10px;width:100%;background:rgb(255 255 255/.12);color:#fff">Batalkan poin terakhir</button>
+      </div>
+      <p class="keys">Tombol: Spasi = putar · ↑ = lebih panjang · J = jawaban · S = stop · → berikutnya · 1–9 = poin ke tim</p>
+    </div>
+  </div>
+  <div class="end hide" id="endArea">
+    <h2>Juaranya!</h2>
+    <div class="pod" id="pod"></div>
+    <div class="row" style="justify-content:center">
+      <button class="big" id="again">Main lagi</button>
+      <button id="back" style="background:rgb(255 255 255/.14);color:#fff">Kembali ke daftar lagu</button>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['#ff3d7f','#2bb3ff','#3ccf7a','#ffd23f','#c86bff','#ff9f1c','#00c2b8','#ff7a59'];
+const LS='tebaklagu-yt';
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const parseT=v=>{v=String(v||'').trim();if(!v)return 0;if(v.includes(':')){const[a,b]=v.split(':');return (+a||0)*60+(+b||0)}
+  const m=v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):(+v||0)};
+function parseUrl(u){
+  u=String(u||'').trim();const m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/);
+  if(!m)return null;const t=u.match(/[?&#](?:t|start)=([\dhms:]+)/);return{vid:m[1],start:t?parseT(t[1]):null};
+}
+const ERR={2:'Link video tidak valid.',5:'Video tidak bisa diputar di browser ini.',100:'Video sudah dihapus atau privat.',101:'Pemilik video tidak mengizinkan diputar di luar YouTube. Cari versi lain (misalnya video lirik atau audio).',150:'Pemilik video tidak mengizinkan diputar di luar YouTube. Cari versi lain (misalnya video lirik atau audio).'};
+
+let st={songs:[],clips:'1,2,4,8,16',maxp:100,ask:'judul',teams:[{n:'Tim A',s:0},{n:'Tim B',s:0}]};
+try{Object.assign(st,JSON.parse(localStorage.getItem(LS)||'{}'))}catch{}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch{}};
+const clips=()=>st.clips.split(',').map(Number);
+const nid=()=>Date.now()+'-'+Math.random().toString(36).slice(2,7);
+if(location.protocol==='file:')$('fileWarn').classList.remove('hide');
+
+/* ---------- YouTube players ---------- */
+let pPrev=null,pGame=null,prevReady=false,gameReady=false,prevId=null,prevEnd=null,gameVid=null,segEnd=null,gState=-1;
+const pv={controls:0,disablekb:1,rel:0,playsinline:1,iv_load_policy:3,fs:0};
+if(location.protocol.startsWith('http'))pv.origin=location.origin;
+window.onYouTubeIframeAPIReady=()=>{
+  pPrev=new YT.Player('ytPrev',{width:'100%',height:'100%',playerVars:{...pv,controls:1},events:{
+    onReady:()=>prevReady=true,
+    onStateChange:e=>{if(e.data===1&&prevId){const s=st.songs.find(x=>x.id===prevId),d=pPrev.getVideoData?.()||{};
+      if(s&&(!s.title||!s.artist)&&d.title){
+        let t=d.title,a=d.author||'';const m=t.split(/\s+[-–]\s+/);if(m.length>=2){a=m[0];t=m.slice(1).join(' - ')}
+        t=t.replace(/\s*[\(\[](official|lyric|audio|video|mv|hd|hq|music)[^\)\]]*[\)\]]/ig,'').trim();
+        if(!s.title)s.title=t;if(!s.artist)s.artist=a.replace(/\s*(official|- topic|vevo)$/i,'').trim();save();renderSongs();markPv()}}},
+    onError:e=>{$('pvErr').textContent=ERR[e.data]||'Video tidak bisa diputar ('+e.data+').';$('pvErr').classList.remove('hide');stopPrev()}}});
+  pGame=new YT.Player('ytGame',{width:'100%',height:'100%',playerVars:pv,events:{
+    onReady:()=>{gameReady=true;if(cur)cue()},
+    onStateChange:e=>{gState=e.data;$('buf').classList.toggle('hide',e.data!==3)},
+    onError:e=>{$('gErr').textContent='Lagu ini: '+(ERR[e.data]||'tidak bisa diputar ('+e.data+').');$('gErr').classList.remove('hide')}}});
+};
+{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{$('pvErr').textContent='Tidak bisa memuat YouTube. Cek koneksi internet.';$('pvErr').classList.remove('hide')};document.head.appendChild(s)}
+
+function playPrev(s){
+  if(!prevReady)return;$('pvErr').classList.add('hide');prevId=s.id;prevEnd=s.start+10;
+  pPrev.loadVideoById({videoId:s.vid,startSeconds:s.start});markPv();
+}
+function stopPrev(){try{pPrev?.pauseVideo()}catch{}prevId=null;prevEnd=null;markPv()}
+const markPv=()=>document.querySelectorAll('.song').forEach(el=>{const b=el.querySelector('.pv'),on=el.dataset.id===prevId;b.classList.toggle('on',on);b.textContent=on?'⏸ Stop':'▶ Cek'});
+
+/* ---------- setup ---------- */
+function addSong(url,start,title='',artist=''){
+  const p=parseUrl(url);if(!p)return false;
+  st.songs.push({id:nid(),vid:p.vid,title,artist,start:start!=null&&start!==''?parseT(start):(p.start??0)});return true;
+}
+function renderSongs(){
+  $('count').textContent=st.songs.length+' lagu';
+  $('songs').innerHTML=st.songs.map((s,i)=>`<div class="song" data-id="${esc(s.id)}">
+    <span class="no">${i+1}</span>
+    <input class="t1 ${s.title?'':'need'}" data-f="title" placeholder="Judul lagu" value="${esc(s.title)}">
+    <input class="t2" data-f="artist" placeholder="Penyanyi" value="${esc(s.artist)}">
+    <span class="tm">Mulai dari<input data-f="start" value="${fmt(s.start)}" aria-label="Mulai dari (menit:detik)"></span>
+    <button class="pv" data-pv>▶ Cek</button>
+    <button data-del aria-label="Hapus lagu">✕</button>
+  </div>`).join('');markPv();
+}
+function renderTeams(){
+  $('teams').innerHTML=st.teams.map((t,i)=>`<div class="team"><span class="dot" style="background:${COLORS[i%COLORS.length]}"></span>
+    <input data-t="${i}" value="${esc(t.n)}" aria-label="Nama tim"><button data-rt="${i}" aria-label="Hapus tim">✕</button></div>`).join('');
+}
+
+/* ---------- game ---------- */
+let order=[],idx=0,step=0,shown=false,cur=null,award=[],t0=0;
+const ptsNow=()=>shown?0:Math.max(5,Math.round(st.maxp*(1-step/clips().length)/5)*5);
+const askTxt={judul:'Judul lagunya apa?',dua:'Judul + penyanyinya?',penyanyi:'Siapa penyanyinya?'};
+function cue(){if(!gameReady||!cur)return;$('gErr').classList.add('hide');gameVid=cur.vid;pGame.cueVideoById({videoId:cur.vid,startSeconds:cur.start})}
+function playSeg(len){
+  if(!gameReady||!cur)return;segEnd=len?cur.start+len:null;
+  if(gameVid!==cur.vid){gameVid=cur.vid;pGame.loadVideoById({videoId:cur.vid,startSeconds:cur.start});return}
+  pGame.seekTo(cur.start,true);pGame.playVideo();
+}
+function stopGame(){segEnd=null;try{pGame?.pauseVideo()}catch{}}
+function updUI(){
+  const c=clips(),lbl=v=>String(v).replace('.',',');
+  $('pNo').textContent=(idx+1)+' / '+order.length;
+  $('steps').innerHTML=c.map((_,i)=>`<i class="${i<=step||shown?'on':''}"></i>`).join('');
+  $('len').innerHTML=(shown?'Penuh':lbl(c[step])+' dtk')+'<small>potongan</small>';
+  $('pts').innerHTML=(shown?'✓':ptsNow())+'<small>'+(shown?'terjawab':'poin')+'</small>';
+  $('lab').textContent=idx+1;$('cover').classList.toggle('hide',shown);
+  const cap=$('cap');cap.classList.toggle('q',!shown);
+  cap.querySelector('.t').textContent=shown?(cur.title||'(tanpa judul)'):askTxt[st.ask];
+  cap.querySelector('.a').textContent=shown?(cur.artist||''):'';
+  $('bMore').disabled=shown||step>=c.length-1;$('bMore').style.opacity=$('bMore').disabled?.4:1;
+  $('bPlay').textContent=shown?'▶ Putar terus':'▶ Putar '+lbl(c[step])+' dtk';
+  $('bNext').textContent=idx>=order.length-1?'Selesai 🏆':'Lagu berikutnya ▶';
+  renderScore();
+}
+function renderScore(){
+  $('score').innerHTML=st.teams.map((t,i)=>`<div class="st" style="border-color:${COLORS[i%COLORS.length]}">
+    <span class="nm">${esc(t.n)}</span><span class="mini"><button data-m="${i}" aria-label="Kurangi">−</button><span class="sv">${t.s}</span><button data-pl="${i}" aria-label="Tambah">+</button></span>
+    <button data-aw="${i}" ${shown?'disabled style="opacity:.4"':''}>${i<9?(i+1)+' · ':''}Benar! +${ptsNow()}</button></div>`).join('');
+}
+function show(i){stopGame();idx=i;cur=order[idx];step=0;shown=false;t0=Date.now();cue();updUI()}
+const playClip=()=>{if(cur)playSeg(shown?0:clips()[step])};
+function more(){if(shown||step>=clips().length-1)return;step++;updUI();playClip()}
+function answer(){if(!cur)return;shown=true;updUI();playSeg(0)}
+function give(i){if(shown||!st.teams[i])return;const v=ptsNow();st.teams[i].s+=v;award.push([i,v]);save();answer()}
+function next(){if(idx<order.length-1)show(idx+1);else finish()}
+function finish(){
+  stopGame();$('playArea').classList.add('hide');$('endArea').classList.remove('hide');
+  $('pod').innerHTML=[...st.teams].sort((a,b)=>b.s-a.s).map((t,i)=>`<div><span>${i===0?'🏆 ':''}${esc(t.n)}</span><span>${t.s}</span></div>`).join('');
+}
+function startGame(){
+  if(!st.songs.length){$('aUrl').focus();return}
+  stopPrev();st.teams.forEach(t=>t.s=0);award=[];save();
+  order=[...st.songs];tab('play');$('playArea').classList.remove('hide');$('endArea').classList.add('hide');show(0);
+}
+function tab(v){
+  const play=v==='play';if(play)stopPrev();else stopGame();
+  $('vSetup').classList.toggle('hide',play);$('vPlay').classList.toggle('hide',!play);
+  $('tSetup').setAttribute('aria-selected',!play);$('tPlay').setAttribute('aria-selected',play);
+}
+
+/* loop: stop clips, spin, eq, timer */
+const eq=$('eq'),ex=eq.getContext('2d');
+function loop(){
+  requestAnimationFrame(loop);
+  try{if(prevEnd!=null&&pPrev?.getCurrentTime&&pPrev.getPlayerState()===1&&pPrev.getCurrentTime()>=prevEnd)stopPrev()}catch{}
+  let playing=false;
+  try{playing=gState===1;if(segEnd!=null&&playing&&pGame.getCurrentTime()>=segEnd){pGame.pauseVideo();segEnd=null}}catch{}
+  if($('vPlay').classList.contains('hide'))return;
+  $('rec').classList.toggle('spin',playing);
+  if(cur)$('timer').textContent=fmt((Date.now()-t0)/1000);
+  const d=devicePixelRatio||1,W=Math.round(eq.clientWidth*d),H=Math.round(eq.clientHeight*d);
+  if(eq.width!==W||eq.height!==H){eq.width=W;eq.height=H}
+  ex.clearRect(0,0,W,H);const n=40,bw=W/n,t=Date.now();
+  for(let i=0;i<n;i++){const v=playing?.25+.6*Math.abs(Math.sin(t/170+i*.9)*Math.cos(t/410+i*.37)):.05,h=Math.max(3*d,v*H);
+    ex.fillStyle=COLORS[i%3===0?0:i%3===1?3:4];ex.fillRect(i*bw+bw*.15,(H-h)/2,bw*.7,h)}
+}
+requestAnimationFrame(loop);
+
+/* ---------- events ---------- */
+$('addF').addEventListener('submit',e=>{
+  e.preventDefault();const ok=addSong($('aUrl').value,$('aStart').value.trim()||null);
+  $('aErr').classList.toggle('hide',ok);if(!ok)return;
+  $('aUrl').value='';$('aStart').value='';save();renderSongs();$('aUrl').focus();
+  playPrev(st.songs[st.songs.length-1]);
+});
+$('bulkAdd').onclick=()=>{
+  const bad=[];$('bulk').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const[u,t,a,s]=l.split('|').map(x=>(x||'').trim());if(!addSong(u,s||null,t,a))bad.push(l)});
+  $('bulk').value=bad.join('\n');save();renderSongs();
+  $('copyMsg').textContent=bad.length?bad.length+' baris tidak dikenali, masih ada di kotak.':'Ditambahkan.';
+};
+$('copyList').onclick=async()=>{
+  const txt=st.songs.map(s=>`https://youtu.be/${s.vid} | ${s.title} | ${s.artist} | ${fmt(s.start)}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copyMsg').textContent='Daftar disalin. Simpan di catatan sebagai cadangan.'}
+  catch{$('bulk').value=txt;$('copyMsg').textContent='Daftar ditaruh di kotak di atas, salin manual.'}
+};
+$('songs').addEventListener('input',e=>{
+  const r=e.target.closest('.song'),f=e.target.dataset.f;if(!r||!f)return;
+  const s=st.songs.find(x=>x.id===r.dataset.id);
+  if(f==='start')s.start=parseT(e.target.value);else s[f]=e.target.value;
+  if(f==='title')e.target.classList.toggle('need',!s.title);save();
+});
+$('songs').addEventListener('click',e=>{
+  const r=e.target.closest('.song');if(!r)return;const s=st.songs.find(x=>x.id===r.dataset.id);
+  if(e.target.closest('[data-del]')){if(prevId===s.id)stopPrev();st.songs=st.songs.filter(x=>x!==s);save();renderSongs()}
+  else if(e.target.closest('[data-pv]')){if(prevId===s.id)stopPrev();else playPrev(s)}
+});
+$('shuf').onclick=()=>{const a=st.songs;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}save();renderSongs()};
+let armed=false;
+$('clear').onclick=e=>{
+  if(!armed){armed=true;e.target.textContent='Yakin? Klik lagi';setTimeout(()=>{armed=false;e.target.textContent='Hapus semua'},3000);return}
+  stopPrev();st.songs=[];armed=false;e.target.textContent='Hapus semua';save();renderSongs();
+};
+$('clips').onchange=e=>{st.clips=e.target.value;save()};
+$('maxp').oninput=e=>{st.maxp=Math.max(10,+e.target.value||100);save()};
+$('ask').onchange=e=>{st.ask=e.target.value;save()};
+$('teams').addEventListener('input',e=>{const i=e.target.dataset.t;if(i==null)return;st.teams[i].n=e.target.value;save()});
+$('teams').addEventListener('click',e=>{const i=e.target.dataset.rt;if(i==null||st.teams.length<2)return;st.teams.splice(i,1);save();renderTeams()});
+$('addTeam').onclick=()=>{if(st.teams.length>=9)return;st.teams.push({n:'Tim '+String.fromCharCode(65+st.teams.length),s:0});save();renderTeams()};
+$('start').onclick=startGame;
+$('tSetup').onclick=()=>tab('setup');
+$('tPlay').onclick=()=>{if(cur&&$('endArea').classList.contains('hide'))tab('play');else startGame()};
+$('bPlay').onclick=playClip;$('bMore').onclick=more;$('bAns').onclick=answer;$('bStop').onclick=stopGame;$('bNext').onclick=next;
+$('bPrev').onclick=()=>{if(idx>0)show(idx-1)};
+$('bFull').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('vPlay').requestFullscreen()}catch{}};
+document.addEventListener('fullscreenchange',()=>{$('bFull').textContent=document.fullscreenElement?'Keluar layar penuh':'Layar penuh'});
+$('score').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.aw!=null)give(+d.aw);
+  else if(d.pl!=null){st.teams[d.pl].s+=10;save();renderScore()}
+  else if(d.m!=null){st.teams[d.m].s-=10;save();renderScore()}
+});
+$('bUndo').onclick=()=>{const a=award.pop();if(!a)return;st.teams[a[0]].s-=a[1];save();renderScore()};
+$('again').onclick=startGame;
+$('back').onclick=()=>tab('setup');
+document.addEventListener('keydown',e=>{
+  if($('vPlay').classList.contains('hide')||e.target.matches('input,select,textarea')||!cur||!$('endArea').classList.contains('hide'))return;
+  const k=e.key;
+  if(k===' '){e.preventDefault();playClip()}
+  else if(k==='ArrowUp'){e.preventDefault();more()}
+  else if(k==='j'||k==='J')answer();
+  else if(k==='s'||k==='S')stopGame();
+  else if(k==='ArrowRight')next();
+  else if(k==='ArrowLeft'&&idx>0)show(idx-1);
+  else if(/^[1-9]$/.test(k))give(+k-1);
+});
+
+$('clips').value=st.clips;$('maxp').value=st.maxp;$('ask').value=st.ask;
+renderTeams();renderSongs();
+}
+</script>
+</body>
+</html>
